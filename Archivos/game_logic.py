@@ -56,7 +56,7 @@ class Tablero:
         self.disparos_recibidos = set()
 # Las listas, diccionarios que guardaran las posiciones de los barcos
     
-    def _coordenadas(self, fila, col, largo, horizontal):
+    def _coordenadas(self, fila, col, largo, horizontal): #calcula que tamaño es el barco y que ocupa
         coords = []
         for i in range(largo):
             if horizontal:
@@ -66,7 +66,7 @@ class Tablero:
         return coords
     # Calcula todas las casillas que va a ocupar el barco
     
-    def puede_colocar(self, fila, col, largo, horizontal):
+    def puede_colocar(self, fila, col, largo, horizontal): #revisa su existencia
         coords = self._coordenadas(fila, col, largo, horizontal)
         for f, c in coords:
             if not dentro_del_tablero(f, c):
@@ -76,7 +76,7 @@ class Tablero:
         return True
     # Verifica todas las casillas si estan vacias devuelve True si falla una no se podra
     
-    def colocar_barco(self, nombre, fila, col, largo, horizontal):
+    def colocar_barco(self, nombre, fila, col, largo, horizontal): #si se puede guarda con B
         if nombre in self.barcos:
             return False
         if not self.puede_colocar(fila, col, largo, horizontal):
@@ -99,11 +99,11 @@ class Tablero:
                     break
     # Aleatorizacion para poner los barcos
     
-    def flota_completa(self):
+    def flota_completa(self): 
         return len(self.barcos) == len(FLOTA)
-    # Verifica si todos los barcos han sido puestos
+    # Verifica si todos los barcos han sido puestos 
     
-    def quitar_barco(self, nombre):
+    def quitar_barco(self, nombre): #quita si aun se esta armando el tablero
         coords = self.barcos.pop(nombre, None)
         if coords is None:
             return False
@@ -112,7 +112,7 @@ class Tablero:
         return True
     # Quita el barco del tablero y devuelve True si se pudo quitar
     
-    def recibir_disparo(self, fila, col):
+    def recibir_disparo(self, fila, col): #corazon de los ataques, revisa todo
         if not dentro_del_tablero(fila, col):
             return R_INVALIDO, None
         if (fila, col) in self.disparos_recibidos:
@@ -155,9 +155,9 @@ class Seguimiento:
             self.celdas[fila][col] = FALLO
         else:
             self.celdas[fila][col] = TOCADO
-# Ayuda a ver las casillas usadas
+# Ayuda a ver las casillas usadas y que paso en casa casilla.
 
-class CPU:
+class CPU: #lo que juega contra ti
     def __init__(self):
         self.disponibles = []
         for f in range(TAMANO):
@@ -166,7 +166,7 @@ class CPU:
         random.shuffle(self.disponibles)
         self.objetivos = []
     
-    def elegir(self):
+    def elegir(self): #si tiene objetivos guardados
         while len(self.objetivos) > 0:
             f, c = self.objetivos.pop()
             if (f, c) in self.disponibles:
@@ -174,15 +174,15 @@ class CPU:
                 return f, c
         return self.disponibles.pop()
     
-    def informar(self, fila, col, resultado):
+    def informar(self, fila, col, resultado): #si acerto golpea en los lados 
         if resultado == R_TOCADO:
             for df, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 vecino = (fila + df, col + dc)
                 if vecino in self.disponibles:
                     self.objetivos.append(vecino)
 
-def mostrar_tableros(propio, seguimiento):
-    cabecera = "   "
+def mostrar_tableros(propio, seguimiento): #dibuja en consola los estados
+    cabecera = "   "                       #diparos, flota
     
     for i in range(1, TAMANO + 1):
         cabecera = cabecera + f"{i:>2} "
@@ -201,7 +201,7 @@ def mostrar_tableros(propio, seguimiento):
         print(lado_izq + "  " + lado_der)
     print()
 
-class Conexion:
+class Conexion: #encargado de enviar y recibir datos en red, 2 PC
     
     def __init__(self, sock):
         self.sock = sock
@@ -231,7 +231,7 @@ class Conexion:
         except OSError:
             pass
 
-def jugar_local():
+def jugar_local(): #crea una partida rapida, CPU y jugador
     tu_flota = Tablero()
     tu_flota.colocar_flota_aleatoria()
     rival = Tablero()
