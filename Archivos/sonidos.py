@@ -1,7 +1,5 @@
 """sonidos.py
-
 Efectos de sonido y música de Batalla Naval.
-
 1) EFECTOS: se crean con código (ondas y ruido), sin archivos de audio de
    terceros. La primera vez se guardan como .wav en la carpeta temporal del
    sistema y después se reproducen con el programa que tenga cada sistema:
@@ -9,15 +7,12 @@ Efectos de sonido y música de Batalla Naval.
      - macOS:   afplay (viene con el sistema)
      - Linux:   paplay, pw-play, aplay o ffplay (el primero que exista)
    Si no hay cómo reproducir audio, el juego sigue funcionando en silencio.
-
 2) MÚSICA: archivos que pone el equipo en la carpeta del proyecto
    (o en una subcarpeta "musica"), en .mp3, .wav o .m4a:
      - musica_menu    -> suena mientras colocas tus barcos
      - musica_batalla -> suena durante toda la batalla
-
 Para escuchar todos los efectos:  python sonidos.py
 """
-
 import array
 import atexit
 import math
@@ -30,34 +25,26 @@ import tempfile
 import threading
 import time
 import wave
-
 FRECUENCIA = 22050  # muestras de audio por segundo
 VERSION = 1         # súbela si cambias un sonido, para que se vuelvan a crear los .wav
 CARPETA_SONIDOS = os.path.join(tempfile.gettempdir(), "batalla_naval_sonidos_v" + str(VERSION))
 CARPETA_PROYECTO = os.path.dirname(os.path.abspath(__file__))
-
 # Volumen de la música (0.0 = muda, 1.0 = volumen original). Va bajo para que
 # los efectos (cañonazos, explosiones) se escuchen por encima de la canción.
 VOLUMEN_MUSICA = 0.3
-
-
 # ===========================================================================
 # PARTE 1: herramientas para fabricar sonidos
 # Un sonido es una lista de números entre -1 y 1 (las "muestras").
 # ===========================================================================
-
 def cantidad_muestras(segundos):
     return int(segundos * FRECUENCIA)
-
 
 def silencio(segundos):
     return [0.0] * cantidad_muestras(segundos)
 
-
 def tono(segundos, frecuencia_inicial, frecuencia_final=None, forma="seno",
          volumen=1.0, ataque=0.005, caida=None):
     """Crea un tono. Si frecuencia_final es distinta, el tono sube o baja.
-
     forma: "seno" (suave), "cuadrada" (tipo videojuego) o "triangulo".
     ataque: segundos que tarda en llegar a su volumen.
     caida: qué tan rápido se apaga (número más alto = se apaga más rápido).
@@ -65,7 +52,6 @@ def tono(segundos, frecuencia_inicial, frecuencia_final=None, forma="seno",
     """
     if frecuencia_final is None:
         frecuencia_final = frecuencia_inicial
-
     total = cantidad_muestras(segundos)
     final_suave = max(1, cantidad_muestras(0.02))
     muestras = []
@@ -100,7 +86,6 @@ def tono(segundos, frecuencia_inicial, frecuencia_final=None, forma="seno",
         muestras.append(valor * envolvente * volumen)
     return muestras
 
-
 def ruido(segundos, suavizado=0.2, volumen=1.0, ataque=0.002, caida=5.0, semilla=1):
     """Ruido (como una explosión o el agua).
 
@@ -118,7 +103,6 @@ def ruido(segundos, suavizado=0.2, volumen=1.0, ataque=0.002, caida=5.0, semilla
         muestras.append(y * envolvente * volumen)
     return muestras
 
-
 def mezclar(capas):
     """Suma varios sonidos. capas = lista de [sonido, segundo_en_que_empieza]."""
     largo = 0
@@ -135,7 +119,6 @@ def mezclar(capas):
             resultado[desde + i] = resultado[desde + i] + sonido[i]
     return resultado
 
-
 def unir(partes):
     """Pone varios sonidos uno detrás de otro."""
     resultado = []
@@ -143,19 +126,15 @@ def unir(partes):
         resultado = resultado + parte
     return resultado
 
-
 def nota(segundos, frecuencia, volumen=1.0, caida=None):
     """Nota tipo trompeta: onda triangular + la misma nota una octava arriba."""
     return mezclar([
         [tono(segundos, frecuencia, forma="triangulo", volumen=volumen, caida=caida), 0],
         [tono(segundos, frecuencia * 2, volumen=volumen * 0.25, caida=caida), 0],
     ])
-
-
 # ===========================================================================
 # PARTE 2: los efectos del juego
 # ===========================================================================
-
 def sonido_inicio():
     """Ping de sonar con eco."""
     return mezclar([
@@ -164,7 +143,6 @@ def sonido_inicio():
         [tono(0.8, 1046, volumen=0.12, caida=5.0), 0.9],
     ])
 
-
 def sonido_disparo():
     """Cañonazo: golpe grave + estallido corto."""
     return mezclar([
@@ -172,7 +150,6 @@ def sonido_disparo():
         [tono(0.40, 110, 38, volumen=0.9, caida=8), 0],
         [ruido(0.05, 0.6, 0.5, caida=60, semilla=4), 0],
     ])
-
 
 def sonido_agua():
     """Salpicadura: ruido suave + 'bloop' + gotitas."""
@@ -187,7 +164,6 @@ def sonido_agua():
         capas.append([tono(0.04, frecuencia, volumen=0.18, caida=60), inicio])
     return mezclar(capas)
 
-
 def sonido_tocado():
     """Explosión con chisporroteo."""
     generador = random.Random(13)
@@ -201,7 +177,6 @@ def sonido_tocado():
         capas.append([chispa, inicio])
     return mezclar(capas)
 
-
 def sonido_hundido():
     """Gran explosión doble + un tono que 'se hunde'."""
     return mezclar([
@@ -211,7 +186,6 @@ def sonido_hundido():
         [tono(1.4, 220, 50, forma="triangulo", volumen=0.35, caida=1.5), 0.1],
     ])
 
-
 def sonido_colocar():
     """'Clank' metálico al colocar un barco."""
     return mezclar([
@@ -220,10 +194,8 @@ def sonido_colocar():
         [ruido(0.04, 0.7, 0.5, caida=90, semilla=41), 0],
     ])
 
-
 def sonido_rotar():
     return tono(0.06, 880, 1250, volumen=0.5, caida=40)
-
 
 def sonido_error():
     return unir([
@@ -232,10 +204,8 @@ def sonido_error():
         tono(0.16, 110, forma="cuadrada", volumen=0.4),
     ])
 
-
 def sonido_listo():
     return unir([nota(0.14, 392, 0.8), nota(0.30, 587, 0.8, caida=4)])
-
 
 def sonido_victoria():
     acorde_final = mezclar([
@@ -245,7 +215,6 @@ def sonido_victoria():
     ])
     return unir([nota(0.13, 523), nota(0.13, 659), nota(0.13, 784), acorde_final])
 
-
 def sonido_derrota():
     return unir([
         nota(0.30, 392, 0.8),
@@ -253,7 +222,6 @@ def sonido_derrota():
         nota(0.30, 349, 0.8),
         nota(0.90, 330, 0.8, caida=2),
     ])
-
 
 # Nombre de cada efecto -> función que lo crea
 SONIDOS = {
@@ -269,7 +237,6 @@ SONIDOS = {
     "victoria": sonido_victoria,
     "derrota": sonido_derrota,
 }
-
 
 def guardar_wav(ruta, muestras):
     """Guarda las muestras como archivo .wav (16 bits, mono)."""
@@ -293,12 +260,9 @@ def guardar_wav(ruta, muestras):
     archivo.setframerate(FRECUENCIA)
     archivo.writeframes(datos.tobytes())
     archivo.close()
-
-
 # ===========================================================================
 # PARTE 3: reproductor de efectos
 # ===========================================================================
-
 class Sonidos:
     """Crea los .wav en segundo plano y los reproduce sin congelar la ventana."""
 
@@ -380,14 +344,10 @@ class Sonidos:
                 )
         except (OSError, RuntimeError):
             pass
-
-
 # ===========================================================================
 # PARTE 4: música de fondo (archivos que agrega el equipo)
 # ===========================================================================
-
 EXTENSIONES_MUSICA = [".mp3", ".wav", ".m4a", ".aiff", ".ogg"]
-
 
 def buscar_musica(nombre):
     """Devuelve la ruta de 'nombre.mp3' (o .wav, .m4a...) o None si no existe."""
@@ -398,8 +358,6 @@ def buscar_musica(nombre):
             if os.path.isfile(ruta):
                 return ruta
     return None
-
-
 # Pequeño programa de terminal (sh) que hace de "guardián" de la canción:
 # la reproduce y, cada 0.2 segundos, revisa si Python sigue abierto.
 # Si Python se cerró de cualquier forma (Cmd+Q, cerrar la terminal, botón de
@@ -417,14 +375,11 @@ done
 kill $hijo 2>/dev/null
 """
 
-
 class Musica:
     """Reproduce UNA canción a la vez (en bucle o una sola vez) y se puede detener.
-
     - Windows: MCI de Windows (por ctypes); acepta mp3 y wav.
     - macOS: afplay.   Linux: ffplay o mpg123 (mp3), paplay/aplay (solo wav).
     """
-
     def __init__(self):
         self.ruta_actual = None   # canción que está sonando
         self.proceso = None       # programa que reproduce la canción
@@ -525,7 +480,6 @@ class Musica:
         if self.mci is not None:
             self.mci("stop bn_musica", None, 0, None)
             self.mci("close bn_musica", None, 0, None)
-
 
 # Prueba: python sonidos.py
 if __name__ == "__main__":
