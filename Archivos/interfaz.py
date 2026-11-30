@@ -1208,4 +1208,4 @@ def abrir_ventana(modo, conexion=None, soy_anfitrion=False):
     try:
         ventana.root.mainloop()
     finally:
-        ventana.musica.detener()  # si se salió por Ctrl+C o un error, igual se
+        ventana.musica.detener()  # si se salió por Ctrl+C o un error, igual se apaga la música
