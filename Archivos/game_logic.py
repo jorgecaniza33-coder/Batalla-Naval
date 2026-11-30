@@ -1,118 +1,107 @@
-import random
+"""game_logic.py
+Lógica pura del juego Batalla Naval: tableros de 10x10, colocación y
+validación de barcos, validación de disparos y utilidades de red
+compartidas por server.py y client.py.
+Este módulo no pide datos por pantalla (excepto mostrar_tableros),
+así que se puede reutilizar tal cual cuando se agregue la interfaz gráfica.
+"""
 import json
+import random
 import socket
-# Se importan herramientas necesarias para la funcion y conexion del juego
-
-TAMANO = 10 # Tamñaño del tablero
-FLOTA = [
-    ("Portaaviones",5),("Acorazado",4),
-    ("Crucero",3), ("Submarino",3), ("Destructor",2),
-]
-LETRAS = "ABCDEFGHIJ"
+import string
+TAMANO = 10
+LETRAS = string.ascii_uppercase[:TAMANO]  # A..J (filas)
 AGUA = "~"
 BARCO = "B"
 TOCADO = "X"
-FALLO = "O" 
+FALLO = "o"
+# (nombre, largo)
+FLOTA = [
+    ("Portaaviones", 5),
+    ("Acorazado", 4),
+    ("Crucero", 3),
+    ("Submarino", 3),
+    ("Destructor", 2),
+]
+# Resultados posibles de un disparo
 R_AGUA = "agua"
 R_TOCADO = "tocado"
 R_HUNDIDO = "hundido"
 R_REPETIDO = "repetido"
 R_INVALIDO = "invalido"
-# Los valores que se usaran dentro del juego
+
 
 def dentro_del_tablero(fila, col):
     return 0 <= fila < TAMANO and 0 <= col < TAMANO
-# Esta parte ayuda a ver si la casilla seleccionada existe
 
 def parsear_coordenada(texto):
-    texto = texto.strip().upper()
-    if len(texto) < 2:
+    """Convierte 'B5' en (fila, col) = (1, 4). Devuelve None si es inválida."""
+    texto = texto.strip().upper().replace(" ", "")
+    if len(texto) < 2 or texto[0] not in LETRAS or not texto[1:].isdigit():
         return None
-    letra = texto[0]
-    numero = texto[1:]
-    if letra not in LETRAS:
-        return None
-    if not numero.isdigit():
-        return None
-    fila = LETRAS.index(letra)
-    col = int(numero) - 1
+    fila = LETRAS.index(texto[0])
+    col = int(texto[1:]) - 1
     if not dentro_del_tablero(fila, col):
         return None
     return fila, col
 
 def nombre_coordenada(fila, col):
-    return LETRAS[fila] + str(col + 1)
-# Ayuda a que el codigo no se rompa con entradas ambiguas como: "Hola" o "H89"
+    return f"{LETRAS[fila]}{col + 1}"
 
 class Tablero:
+    """Tablero propio: guarda los barcos y recibe los disparos del rival."""
     def __init__(self):
-        self.celdas = []
-        for f in range(TAMANO):
-            fila = []
-            for c in range(TAMANO):
-                fila.append(AGUA)
-            self.celdas.append(fila)
-        self.barcos = {}
+        self.celdas = [[AGUA] * TAMANO for _ in range(TAMANO)]
+        self.barcos = {}  # nombre -> set de coordenadas aún sin tocar
         self.disparos_recibidos = set()
-# Las listas, diccionarios que guardaran las posiciones de los barcos
-    
-    def _coordenadas(self, fila, col, largo, horizontal): #calcula que tamaño es el barco y que ocupa
-        coords = []
-        for i in range(largo):
-            if horizontal:
-                coords.append((fila, col + i))
-            else:
-                coords.append((fila + i, col))
-        return coords
-    # Calcula todas las casillas que va a ocupar el barco
-    
-    def puede_colocar(self, fila, col, largo, horizontal): #revisa su existencia
+
+    def _coordenadas(self, fila, col, largo, horizontal):
+        if horizontal:
+            return [(fila, col + i) for i in range(largo)]
+        return [(fila + i, col) for i in range(largo)]
+
+    def puede_colocar(self, fila, col, largo, horizontal):
         coords = self._coordenadas(fila, col, largo, horizontal)
-        for f, c in coords:
-            if not dentro_del_tablero(f, c):
-                return False
-            if self.celdas[f][c] != AGUA:
-                return False
-        return True
-    # Verifica todas las casillas si estan vacias devuelve True si falla una no se podra
-    
-    def colocar_barco(self, nombre, fila, col, largo, horizontal): #si se puede guarda con B
-        if nombre in self.barcos:
-            return False
-        if not self.puede_colocar(fila, col, largo, horizontal):
+        return all(
+            dentro_del_tablero(f, c) and self.celdas[f][c] == AGUA
+            for f, c in coords
+        )
+
+    def colocar_barco(self, nombre, fila, col, largo, horizontal):
+        """Coloca un barco. Devuelve True si fue válido, False si no."""
+        if nombre in self.barcos or not self.puede_colocar(fila, col, largo, horizontal):
             return False
         coords = self._coordenadas(fila, col, largo, horizontal)
         for f, c in coords:
             self.celdas[f][c] = BARCO
         self.barcos[nombre] = set(coords)
         return True
-    # Pone todo el barco si es que devuelve True
-    
-    def colocar_flota_aleatoria(self):
-        self.__init__()
-        for nombre, largo in FLOTA:
-            while True:
-                fila = random.randrange(TAMANO)
-                col = random.randrange(TAMANO)
-                horizontal = random.choice([True, False])
-                if self.colocar_barco(nombre, fila, col, largo, horizontal):
-                    break
-    # Aleatorizacion para poner los barcos
-    
-    def flota_completa(self): 
-        return len(self.barcos) == len(FLOTA)
-    # Verifica si todos los barcos han sido puestos 
-    
-    def quitar_barco(self, nombre): #quita si aun se esta armando el tablero
+        
+    def quitar_barco(self, nombre):
+        """Quita un barco ya colocado (para deshacer). Devuelve True si existía."""
         coords = self.barcos.pop(nombre, None)
         if coords is None:
             return False
         for f, c in coords:
             self.celdas[f][c] = AGUA
         return True
-    # Quita el barco del tablero y devuelve True si se pudo quitar
-    
-    def recibir_disparo(self, fila, col): #corazon de los ataques, revisa todo
+
+    def flota_completa(self):
+        """True si ya se colocaron todos los barcos de la flota."""
+        return len(self.barcos) == len(FLOTA)
+        
+    def colocar_flota_aleatoria(self):
+        """Reinicia el tablero y coloca toda la flota al azar."""
+        self.__init__()
+        for nombre, largo in FLOTA:
+            while True:
+                fila = random.randrange(TAMANO)
+                col = random.randrange(TAMANO)
+                if self.colocar_barco(nombre, fila, col, largo, random.choice([True, False])):
+                    break
+
+    def recibir_disparo(self, fila, col):
+        """Procesa un disparo. Devuelve (resultado, nombre_del_barco_o_None)."""
         if not dentro_del_tablero(fila, col):
             return R_INVALIDO, None
         if (fila, col) in self.disparos_recibidos:
@@ -123,95 +112,73 @@ class Tablero:
             for nombre, restantes in self.barcos.items():
                 if (fila, col) in restantes:
                     restantes.discard((fila, col))
-                    if len(restantes) == 0:
+                    if not restantes:
                         return R_HUNDIDO, nombre
-                    return R_TOCADO, nombre    
-    # Devuelve el estado del disparo y el barco si fue tocado o hundido
-        
+                    return R_TOCADO, nombre
         self.celdas[fila][col] = FALLO
         return R_AGUA, None
-    
+        
     def flota_hundida(self):
-        for restantes in self.barcos.values():
-            if len(restantes) > 0:
-                return False
-        return len(self.barcos) > 0
-    # Verifica si todos los barcos se han hundido y devuelve True si es asi
+        return bool(self.barcos) and all(not r for r in self.barcos.values())
 
 class Seguimiento:
+    """Lo que sabemos del tablero rival (solo nuestros disparos)."""
+
     def __init__(self):
-        self.celdas = []
-        for f in range(TAMANO):
-            fila = []
-            for c in range(TAMANO):
-                fila.append(AGUA)
-            self.celdas.append(fila)
-    
+        self.celdas = [[AGUA] * TAMANO for _ in range(TAMANO)]
+
     def ya_disparado(self, fila, col):
         return self.celdas[fila][col] != AGUA
-    
-    def registrar(self, fila, col, resultado):
-        if resultado == R_AGUA:
-            self.celdas[fila][col] = FALLO
-        else:
-            self.celdas[fila][col] = TOCADO
-# Ayuda a ver las casillas usadas y que paso en casa casilla.
 
-class CPU: #lo que juega contra ti
+    def registrar(self, fila, col, resultado):
+        self.celdas[fila][col] = FALLO if resultado == R_AGUA else TOCADO
+
+class CPU:
+    """IA sencilla: dispara al azar y, tras un tocado, prueba las casillas vecinas."""
+
     def __init__(self):
-        self.disponibles = []
-        for f in range(TAMANO):
-            for c in range(TAMANO):
-                self.disponibles.append((f, c))
+        self.disponibles = [(f, c) for f in range(TAMANO) for c in range(TAMANO)]
         random.shuffle(self.disponibles)
         self.objetivos = []
-    
-    def elegir(self): #si tiene objetivos guardados
-        while len(self.objetivos) > 0:
+
+    def elegir(self):
+        while self.objetivos:
             f, c = self.objetivos.pop()
             if (f, c) in self.disponibles:
                 self.disponibles.remove((f, c))
                 return f, c
         return self.disponibles.pop()
-    
-    def informar(self, fila, col, resultado): #si acerto golpea en los lados 
+
+    def informar(self, fila, col, resultado):
         if resultado == R_TOCADO:
             for df, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 vecino = (fila + df, col + dc)
                 if vecino in self.disponibles:
                     self.objetivos.append(vecino)
-
-def mostrar_tableros(propio, seguimiento): #dibuja en consola los estados
-    cabecera = "   "                       #diparos, flota
-    
-    for i in range(1, TAMANO + 1):
-        cabecera = cabecera + f"{i:>2} "
-    print()
-    print("TU FLOTA".ljust(35) + "TUS DISPAROS")
-    print(cabecera + "  " + cabecera)
-    
+                    
+def mostrar_tableros(propio, seguimiento):
+    """Imprime en la terminal el tablero propio y el del rival, lado a lado."""
+    cabecera = "   " + " ".join(f"{i + 1:>2}" for i in range(TAMANO))
+    print(f"\n{'TU FLOTA':<33}    {'TUS DISPAROS'}")
+    print(f"{cabecera}    {cabecera}")
     for f in range(TAMANO):
-        izq = ""
-        der = ""
-        for c in range(TAMANO):
-            izq = izq + f"{propio.celdas[f][c]:>2} "
-            der = der + f"{seguimiento.celdas[f][c]:>2} "
-        lado_izq = f" {LETRAS[f]} " + izq
-        lado_der = f" {LETRAS[f]} " + der
-        print(lado_izq + "  " + lado_der)
+        izq = " ".join(f"{c:>2}" for c in propio.celdas[f])
+        der = " ".join(f"{c:>2}" for c in seguimiento.celdas[f])
+        print(f" {LETRAS[f]} {izq}     {LETRAS[f]} {der}")
     print()
-
-class Conexion: #encargado de enviar y recibir datos en red, 2 PC
-    
+# ---------------------------------------------------------------------------
+# Protocolo de red: un mensaje JSON por línea sobre un socket TCP.
+# Lo usan server.py (Jugador 1) y client.py (Jugador 2).
+# ---------------------------------------------------------------------------
+class Conexion:
     def __init__(self, sock):
         self.sock = sock
         self._lector = sock.makefile("r", encoding="utf-8")
-    
     def enviar(self, mensaje):
         datos = json.dumps(mensaje) + "\n"
         self.sock.sendall(datos.encode("utf-8"))
-    
     def recibir(self):
+        """Devuelve un dict, o None si el otro jugador se desconectó."""
         try:
             linea = self._lector.readline()
         except (OSError, ValueError):
@@ -219,8 +186,8 @@ class Conexion: #encargado de enviar y recibir datos en red, 2 PC
         if not linea:
             return None
         return json.loads(linea)
-    
     def cerrar(self):
+        """Cierra la conexión (y despierta a quien esté esperando en recibir)."""
         try:
             self.sock.shutdown(socket.SHUT_RDWR)
         except OSError:
@@ -230,11 +197,3 @@ class Conexion: #encargado de enviar y recibir datos en red, 2 PC
             self.sock.close()
         except OSError:
             pass
-
-def jugar_local(): #crea una partida rapida, CPU y jugador
-    tu_flota = Tablero()
-    tu_flota.colocar_flota_aleatoria()
-    rival = Tablero()
-    rival.colocar_flota_aleatoria()
-    mis_disparos = Seguimiento()
-    cpu = CPU()
