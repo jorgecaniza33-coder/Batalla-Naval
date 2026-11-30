@@ -101,9 +101,9 @@ Aviso: proyecto generado con inteligencia artificial. El código de este juego (
 
 Equipo
 Integrante	Rol
-[Nombre 1]	[Rol]
-[Nombre 2]	[Rol]
-[Nombre 3]	[Rol]
+[César Alcocer]	[Cliente servidor,Diagrama arquitectonico]
+[Víctor Páez]	[Interfaz, diagrama de flujo]
+[José Cañizares]	[Juego.py,Game logic]
 Estructura del proyecto
 ProyectoJuego/
 ├── juego.py        # Punto de entrada: menú por terminal (modo local o en red)
