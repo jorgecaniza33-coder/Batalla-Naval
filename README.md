@@ -54,10 +54,10 @@ ProyectoJuego/
 |---|---|
 | `game_logic.py` | José Cañizares, con la ayuda de Claude |
 | `juego.py` | José Cañizares, con la ayuda de Claude |
-| `server.py` y `client.py` | César Alcocer |
+| `server.py` y `client.py` | César Alcocer, con la ayuda de Claude |
 | Diagrama arquitectónico | César Alcocer |
-| `interfaz.py` | Víctor Paez |
-| Diagramas funcionales | Víctor Paez |
+| `interfaz.py` | Víctor Paez, con la ayuda de Claude |
+| Diagramas funcionales | Víctor Paez, con la ayuda de Claude |
 | README, LICENSE, bitácora | Todos |
 
 ## Licencia
