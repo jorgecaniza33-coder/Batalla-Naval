@@ -1,6 +1,6 @@
 # Batalla Naval
 
-Juego de Batalla Naval en Python que se juega en la terminal. Esta primera entrega (Fase 3) incluye el **modo local** (jugador contra la CPU). El modo en red (servidor y cliente por sockets TCP) y la interfaz gráfica están previstos para la siguiente etapa (1 de diciembre).
+Juego de Batalla Naval en Python con ventana gráfica (tkinter) y sonido. Se puede jugar en **modo local** (jugador contra la CPU) o en **modo en red** entre dos computadoras (sockets TCP). El menú y la conexión (IP y puerto) se manejan por terminal; la partida se ve en una ventana.
 
 **Equipo:** César Alcocer, Víctor Páez y José Cañizares.
 
@@ -9,56 +9,69 @@ Juego de Batalla Naval en Python que se juega en la terminal. Esta primera entre
 | Parte | Estado |
 |---|---|
 | Lógica del juego (`game_logic.py`) | Lista |
-| Modo local contra la CPU (`juego.py`) | Lista |
-| Modo en red (`server.py`, `client.py`) | Lista |
-| Interfaz gráfica | Pendiente (1 de diciembre) |
-| Emoji de fuego al dañar un barco | Pendiente (pedido de un profesor) |
-| Sonidos: agua al fallar, explosión o golpe metálico al acertar | Pendiente (pedido de un profesor) |
+| Modo local contra la CPU | Listo |
+| Modo en red (`server.py`, `client.py`) | Listo |
+| Interfaz gráfica (`interfaz.py`) | Lista |
+| Emoji de fuego al dañar un barco | Listo |
+| Sonidos (agua al fallar, explosión al acertar) y música (`sonidos.py`) | Listos |
 
 ## Cómo ejecutarlo
 
-Requiere Python 3.6 o superior. No hay que instalar nada extra.
+Requiere Python 3.6 o superior con **tkinter**.
+
+- Windows y Mac: viene con Python (en Windows, al instalar desde python.org marca "tcl/tk and IDLE").
+- Linux (Debian/Ubuntu): `sudo apt install python3-tk`
 
 ```
 python Archivos/juego.py
 ```
 
+Los archivos `musica_menu.mp3` y `musica_batalla.mp3` deben estar en la misma carpeta que `juego.py` (o en una subcarpeta `musica/`). Si faltan, el juego funciona igual pero sin música.
+
+Menú:
+
+1. Modo local (contra la CPU)
+2. Modo en red: crear partida (Jugador 1). Se muestra tu IP y el puerto (por defecto 5000).
+3. Modo en red: unirse a partida (Jugador 2). Escribe la IP del Jugador 1 y el puerto.
+4. Salir
+
+Las dos computadoras deben estar en la misma red y el puerto no debe estar bloqueado por el firewall.
+
 ## Cómo se juega
 
-- Cada jugador tiene una flota de 5 barcos colocada al azar: Portaaviones (5 casillas), Acorazado (4), Crucero (3), Submarino (3) y Destructor (2).
-- En tu turno escribes una coordenada: **letra de la fila (A a J) y número de la columna (1 a 10)**, por ejemplo `B5`.
-- El tablero de la izquierda es tu flota y el de la derecha son tus disparos.
-- Símbolos: `~` agua, `B` barco, `X` tocado, `O` disparo al agua.
+- Cada jugador tiene una flota de 5 barcos: Portaaviones (5 casillas), Acorazado (4), Crucero (3), Submarino (3) y Destructor (2).
+- Colocas tu flota con clic (tecla **R** para rotar), con **Deshacer**, **Al azar** y **¡Listo!** para empezar.
+- En tu turno haces clic en el tablero rival. Si aciertas, el barco muestra fuego y suena una explosión; si fallas, suena agua.
 - Gana quien hunda primero toda la flota del rival.
 
 ## Estructura del repositorio
 
 ```
-ProyectoJuego/
-| Archivos/
-  | game_logic.py     Reglas del juego (tableros, disparos, CPU, conexión)
-  | juego.py          Juego en la terminal (modo local)
-  | server.py         Servidor del modo en red (pendiente)
-  | client.py         Cliente del modo en red (pendiente)
-| pruebas/          Pruebas de cada parte de game_logic.py
-  | game_logic.py
-  | pruebas_batalla_naval.zip (Contiene 13 pruebas del código)
-| BITACORA_CONFLICTOS.md       Bitácora de gestión de conflictos
-| LICENSE
-| README.md
+Archivos/
+├── game_logic.py     Reglas del juego (tableros, disparos, CPU, conexión)
+├── juego.py          Punto de entrada: menú por terminal
+├── interfaz.py       Ventana del juego (tkinter)
+├── sonidos.py        Efectos de sonido y música
+├── server.py         Servidor del modo en red (Jugador 1)
+├── client.py         Cliente del modo en red (Jugador 2)
+├── musica_menu.mp3
+└── musica_batalla.mp3
+Diagramas/            Diagramas arquitectónico y funcional
+Pruebas/              Pruebas de cada parte de game_logic.py
+BITACORA_CONFLICTOS.md
+LICENSE
+README.md
 ```
 
 ## Declaración de autoría
 
 | Archivo | Autor(es) |
 |---|---|
-| `game_logic.py` | José Cañizares, con la ayuda de Claude |
-| `juego.py` | José Cañizares, con la ayuda de Claude |
-| `server.py` y `client.py` | César Alcocer, con la ayuda de Claude |
-| Diagrama arquitectónico | César Alcocer |
-| `interfaz.py` | Víctor Paez, con la ayuda de Claude |
-| Diagramas funcionales | Víctor Paez, con la ayuda de Claude |
-| README, LICENSE, bitácora | Todos |
+| `game_logic.py`, `juego.py` | José Cañizares, con Claude (Anthropic) |
+| `interfaz.py`, `sonidos.py` | Víctor Paez, con Claude (optimización, interfaz y sonido) |
+| `server.py` y `client.py` | César Alcocer |
+| Diagramas | Hechos entre todos; el borrador del funcional con ayuda de Claude |
+| README, LICENSE, bitácora | José Cañizares |
 
 ## Licencia
 
@@ -66,27 +79,30 @@ Este proyecto se distribuye bajo la licencia **MIT** (ver el archivo `LICENSE`).
 
 ## Librerías utilizadas y sus licencias
 
-Por ahora solo se usa la biblioteca estándar de Python, distribuida bajo la licencia de la Python Software Foundation (PSF License).
+Solo se usa la biblioteca estándar de Python (licencia PSF). No se instala nada de terceros.
 
 | Librería | Para qué se usa |
 |---|---|
-| `random` | Colocar la flota al azar y barajar los disparos de la CPU |
-| `json` | Convertir los mensajes de red a texto y de vuelta |
-| `socket` | Conexión TCP del modo en red |
-
-Si en la siguiente etapa se agrega alguna librería externa (por ejemplo, para los sonidos o la interfaz), se anotará aquí con su licencia.
+| `tkinter` | Ventana del juego |
+| `socket`, `json` | Conexión TCP y mensajes del modo en red |
+| `random`, `string` | Flota al azar, disparos de la CPU, letras del tablero |
+| `threading`, `queue` | Recibir mensajes de red sin congelar la ventana |
+| `wave`, `array`, `math` | Generar los efectos de sonido por código |
+| `subprocess` | Llamar al reproductor de audio del sistema (winsound, afplay, paplay, aplay, ffplay, según el sistema) |
 
 ## Créditos
 
-**Código de terceros:** la versión de referencia de `game_logic.py` fue generada por partes con ayuda de Claude. El equipo decidió generarla con IA porque aún no se habían enseñado en clase las herramientas necesarias para hacerlo.
+**Código de terceros:** ninguno, aparte de lo generado con IA (abajo).
 
-**Uso de inteligencia artificial:** se usó Claude (Anthropic) en este proyecto para:
+**Uso de inteligencia artificial:** se usó Claude (Anthropic) para:
 
-- Explicar su funcionamiento y guiar su reescritura en lecciones paso a paso, en las que Claude propuso los fragmentos de código y José Cañizares los escribió, probó y ajustó.
-- Uso de `sockets` para la creación de `server.py` y `client.py`
+- Explicar la lógica en lecciones y guiar su reescritura, probar el modo en red y preparar borradores de README, bitácora y diagrama funcional.
+- Optimizar el código y agregar la interfaz gráfica y el sonido (`juego.py`, `interfaz.py`, `sonidos.py`)
+**Decisiones del equipo:** incorporar los cambios pedidos por un profesor (emoji de fuego al dañar un barco y sonidos al disparar).
 
-**Decisiones del equipo:** el equipo decidió usar IA para la creación del juego, y decidió incorporar los cambios pedidos por un profesor (emoji de fuego al dañar un barco y sonidos al disparar).
-**Recursos visuales y de audio:** ninguno por ahora (el juego es de texto).
+**Recursos visuales y de audio:**
+
+-
 
 ## Bitácora de gestión de conflictos
 
