@@ -30,7 +30,6 @@ R_HUNDIDO = "hundido"
 R_REPETIDO = "repetido"
 R_INVALIDO = "invalido"
 
-
 def dentro_del_tablero(fila, col):
     return 0 <= fila < TAMANO and 0 <= col < TAMANO
 
