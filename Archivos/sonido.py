@@ -1,4 +1,4 @@
-sonidos.py
+"""sonidos.py
 
 Efectos de sonido y música de Batalla Naval.
 
