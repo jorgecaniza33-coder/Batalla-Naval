@@ -154,17 +154,6 @@ class CPU:
                 vecino = (fila + df, col + dc)
                 if vecino in self.disponibles:
                     self.objetivos.append(vecino)
-                    
-def mostrar_tableros(propio, seguimiento):
-    """Imprime en la terminal el tablero propio y el del rival, lado a lado."""
-    cabecera = "   " + " ".join(f"{i + 1:>2}" for i in range(TAMANO))
-    print(f"\n{'TU FLOTA':<33}    {'TUS DISPAROS'}")
-    print(f"{cabecera}    {cabecera}")
-    for f in range(TAMANO):
-        izq = " ".join(f"{c:>2}" for c in propio.celdas[f])
-        der = " ".join(f"{c:>2}" for c in seguimiento.celdas[f])
-        print(f" {LETRAS[f]} {izq}     {LETRAS[f]} {der}")
-    print()
 # ---------------------------------------------------------------------------
 # Protocolo de red: un mensaje JSON por línea sobre un socket TCP.
 # Lo usan server.py (Jugador 1) y client.py (Jugador 2).
