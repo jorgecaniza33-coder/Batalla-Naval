@@ -1,9 +1,14 @@
 """client.py
+
 Jugador 2: se conecta al servidor del Jugador 1 mediante IP y puerto.
 """
+
 import socket
+
 from game_logic import Conexion
+
 PUERTO_POR_DEFECTO = 5000
+
 
 def conectar(ip, puerto=PUERTO_POR_DEFECTO, tiempo_espera=10):
     """Devuelve una Conexion, o None si no se pudo conectar."""

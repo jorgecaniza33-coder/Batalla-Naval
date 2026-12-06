@@ -9,8 +9,10 @@ import json
 import random
 import socket
 import string
+
 TAMANO = 10
 LETRAS = string.ascii_uppercase[:TAMANO]  # A..J (filas)
+
 AGUA = "~"
 BARCO = "B"
 TOCADO = "X"
@@ -33,6 +35,7 @@ R_INVALIDO = "invalido"
 def dentro_del_tablero(fila, col):
     return 0 <= fila < TAMANO and 0 <= col < TAMANO
 
+
 def parsear_coordenada(texto):
     """Convierte 'B5' en (fila, col) = (1, 4). Devuelve None si es inválida."""
     texto = texto.strip().upper().replace(" ", "")
@@ -44,8 +47,10 @@ def parsear_coordenada(texto):
         return None
     return fila, col
 
+
 def nombre_coordenada(fila, col):
     return f"{LETRAS[fila]}{col + 1}"
+
 
 class Tablero:
     """Tablero propio: guarda los barcos y recibe los disparos del rival."""
@@ -75,7 +80,7 @@ class Tablero:
             self.celdas[f][c] = BARCO
         self.barcos[nombre] = set(coords)
         return True
-        
+
     def quitar_barco(self, nombre):
         """Quita un barco ya colocado (para deshacer). Devuelve True si existía."""
         coords = self.barcos.pop(nombre, None)
@@ -88,7 +93,7 @@ class Tablero:
     def flota_completa(self):
         """True si ya se colocaron todos los barcos de la flota."""
         return len(self.barcos) == len(FLOTA)
-        
+
     def colocar_flota_aleatoria(self):
         """Reinicia el tablero y coloca toda la flota al azar."""
         self.__init__()
@@ -106,6 +111,7 @@ class Tablero:
         if (fila, col) in self.disparos_recibidos:
             return R_REPETIDO, None
         self.disparos_recibidos.add((fila, col))
+
         if self.celdas[fila][col] == BARCO:
             self.celdas[fila][col] = TOCADO
             for nombre, restantes in self.barcos.items():
@@ -116,13 +122,12 @@ class Tablero:
                     return R_TOCADO, nombre
         self.celdas[fila][col] = FALLO
         return R_AGUA, None
-        
+
     def flota_hundida(self):
         return bool(self.barcos) and all(not r for r in self.barcos.values())
 
 class Seguimiento:
     """Lo que sabemos del tablero rival (solo nuestros disparos)."""
-
     def __init__(self):
         self.celdas = [[AGUA] * TAMANO for _ in range(TAMANO)]
 
@@ -134,7 +139,6 @@ class Seguimiento:
 
 class CPU:
     """IA sencilla: dispara al azar y, tras un tocado, prueba las casillas vecinas."""
-
     def __init__(self):
         self.disponibles = [(f, c) for f in range(TAMANO) for c in range(TAMANO)]
         random.shuffle(self.disponibles)
@@ -154,6 +158,17 @@ class CPU:
                 vecino = (fila + df, col + dc)
                 if vecino in self.disponibles:
                     self.objetivos.append(vecino)
+
+def mostrar_tableros(propio, seguimiento):
+    """Imprime en la terminal el tablero propio y el del rival, lado a lado."""
+    cabecera = "   " + " ".join(f"{i + 1:>2}" for i in range(TAMANO))
+    print(f"\n{'TU FLOTA':<33}    {'TUS DISPAROS'}")
+    print(f"{cabecera}    {cabecera}")
+    for f in range(TAMANO):
+        izq = " ".join(f"{c:>2}" for c in propio.celdas[f])
+        der = " ".join(f"{c:>2}" for c in seguimiento.celdas[f])
+        print(f" {LETRAS[f]} {izq}     {LETRAS[f]} {der}")
+    print()
 # ---------------------------------------------------------------------------
 # Protocolo de red: un mensaje JSON por línea sobre un socket TCP.
 # Lo usan server.py (Jugador 1) y client.py (Jugador 2).
@@ -162,9 +177,11 @@ class Conexion:
     def __init__(self, sock):
         self.sock = sock
         self._lector = sock.makefile("r", encoding="utf-8")
+
     def enviar(self, mensaje):
         datos = json.dumps(mensaje) + "\n"
         self.sock.sendall(datos.encode("utf-8"))
+
     def recibir(self):
         """Devuelve un dict, o None si el otro jugador se desconectó."""
         try:
@@ -174,6 +191,7 @@ class Conexion:
         if not linea:
             return None
         return json.loads(linea)
+
     def cerrar(self):
         """Cierra la conexión (y despierta a quien esté esperando en recibir)."""
         try:

@@ -1,69 +1,48 @@
+#!/usr/bin/env python3
 """juego.py
-Punto de entrada de Batalla Naval. El menú y la conexión (IP y puerto)
-se manejan por terminal; el juego se ve en una ventana gráfica (interfaz.py).
-  1) Modo local (Jugador vs CPU)
-  2) Modo en red como anfitrión (Jugador 1, usa server.py)
-  3) Modo en red como invitado (Jugador 2, usa client.py)
+
+Punto de entrada de Batalla Naval. Se abre con doble clic o con:
+
+    python juego.py
+
+Todo se maneja con ventanas (no hace falta la terminal):
+  1) Ventana de inicio (inicio.py): nombre del jugador y modo
+     (contra la CPU, crear partida en red o unirse a una).
+  2) Ventana del juego (interfaz.py). Al cerrarla se vuelve al inicio.
 """
-import client
-import server
+
+import os
+import sys
+
+# Si se abre con doble clic en Windows (pythonw) no hay terminal: sin esto, los print()
+# de server.py y client.py darían error.
+if sys.stdout is None:
+    sys.stdout = open(os.devnull, "w")
+if sys.stderr is None:
+    sys.stderr = open(os.devnull, "w")
+
 try:
+    import inicio
     import interfaz
 except ImportError as error:
-    print(f"No se pudo cargar la ventana del juego: {error}")
-    if "tkinter" in str(error):
-        print("  - Windows/Mac: reinstala Python desde python.org marcando 'tcl/tk and IDLE'.")
-        print("  - Linux (Debian/Ubuntu): sudo apt install python3-tk")
+    mensaje = ("No se pudo cargar la ventana del juego: " + str(error) + "\n\n"
+               "- Windows/Mac: reinstala Python desde python.org marcando 'tcl/tk and IDLE'.\n"
+               "- Linux (Debian/Ubuntu): sudo apt install python3-tk")
+    print(mensaje)
     raise SystemExit(1)
 
-def pedir_puerto(por_defecto):
-    texto = input(f"Puerto [{por_defecto}]: ").strip()
-    return int(texto) if texto.isdigit() else por_defecto
-
-def jugar_local():
-    print("Abriendo la ventana del juego... (ciérrala para volver al menú)")
-    interfaz.abrir_ventana("local")
-
-def modo_anfitrion():
-    puerto = pedir_puerto(server.PUERTO_POR_DEFECTO)
-    try:
-        conexion = server.iniciar_servidor(puerto)
-    except OSError as error:
-        print(f"No se pudo iniciar el servidor: {error}")
-        return
-    print("Abriendo la ventana del juego... (ciérrala para volver al menú)")
-    interfaz.abrir_ventana("red", conexion, soy_anfitrion=True)
-
-def modo_invitado():
-    ip = input("IP del Jugador 1: ").strip()
-    puerto = pedir_puerto(client.PUERTO_POR_DEFECTO)
-    conexion = client.conectar(ip, puerto)
-    if conexion is None:
-        return
-    print("Abriendo la ventana del juego... (ciérrala para volver al menú)")
-    interfaz.abrir_ventana("red", conexion, soy_anfitrion=False)
 
 def main():
     while True:
-        print("\n===== BATALLA NAVAL =====")
-        print("1) Modo local (vs CPU)")
-        print("2) Modo en red: crear partida (Jugador 1)")
-        print("3) Modo en red: unirse a partida (Jugador 2)")
-        print("4) Salir")
-        opcion = input("Elige una opción: ").strip()
-        try:
-            if opcion == "1":
-                jugar_local()
-            elif opcion == "2":
-                modo_anfitrion()
-            elif opcion == "3":
-                modo_invitado()
-            elif opcion == "4":
-                print("¡Hasta la próxima!")
-                return
-            else:
-                print("Opción no válida.")
-        except (KeyboardInterrupt, EOFError):
-            print("\nCancelado.")
+        eleccion = inicio.mostrar()
+        if eleccion is None:  # cerró la ventana de inicio
+            return
+        interfaz.abrir_ventana(eleccion["modo"], eleccion["conexion"], eleccion["soy_anfitrion"],
+                               eleccion["nombre"], eleccion["nombre_rival"])
+
+
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass

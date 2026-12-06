@@ -1,15 +1,17 @@
-#interfaz grafica
 """interfaz.py - Ventana gráfica (tkinter) de Batalla Naval.
+
 - Logo animado (olas y barcos que se mecen) y confeti al ganar.
 - Colocación: clic en tu tablero. R / clic derecho / "Rotar" giran el barco.
 - Batalla: clic en el tablero rival. Cada disparo tiene animación y sonido.
 - Paneles de flota, estadísticas, tecla M para silenciar, "Nueva partida" (local).
 - Música: musica_menu (al colocar barcos) y musica_batalla (en la batalla).
+
 En red, un hilo guarda los mensajes del rival en una cola que la ventana revisa
 cada 50 ms. Mientras se anima un disparo la cola se pausa, para respetar el orden.
 Mensajes: {"tipo": "listo"}, {"tipo": "disparo", "fila", "col"} y
 {"tipo": "resultado", "fila", "col", "resultado", "barco", "fin"}.
 """
+
 import math
 import queue
 import random
@@ -17,8 +19,10 @@ import threading
 import time
 import tkinter as tk
 import tkinter.font as tkfont
+
 import game_logic as gl
 import sonidos
+
 # Colores
 COLOR_FONDO = "#0b1726"
 COLOR_PANEL = "#12233a"
@@ -41,6 +45,7 @@ COLOR_MAL = "#e74c3c"
 COLOR_APUNTAR = "#f1c40f"
 COLOR_ORO = "#f5c542"
 COLOR_BOTON = "#1f3b5c"
+
 MARGEN = 26            # espacio para los números y letras del tablero
 SEPARACION = 18        # espacio a los lados de cada tablero
 RETARDO_IMPACTO = 380  # ms entre el cañonazo y el impacto
@@ -49,11 +54,13 @@ CUADRO = 30            # ms entre cuadros de las animaciones
 
 LARGOS = dict(gl.FLOTA)  # {"Portaaviones": 5, "Acorazado": 4, ...}
 
+
 def nombre_visible(nombre):
     """Nombre que se muestra en pantalla (el interno no cambia porque viaja por la red)."""
     if nombre == "Portaaviones":
         return "Porta aviones"
     return nombre
+
 
 def mezclar_color(color1, color2, t):
     """Color entre color1 (t=0) y color2 (t=1)."""
@@ -64,6 +71,7 @@ def mezclar_color(color1, color2, t):
         b = int(color2[i:i + 2], 16)
         resultado = resultado + "%02x" % round(a + (b - a) * t)
     return resultado
+
 
 class BotonPlano(tk.Label):
     """Botón hecho con un Label (en macOS el tk.Button ignora el color de fondo)."""
@@ -99,9 +107,15 @@ class BotonPlano(tk.Label):
         self.habilitado = False
         self.config(state="disabled", bg="#15273d", cursor="arrow")
 
+
 class VentanaJuego:
-    def __init__(self, modo, conexion=None, soy_anfitrion=False):
+    def __init__(self, modo, conexion=None, soy_anfitrion=False, nombre="Jugador", nombre_rival=None):
         self.modo = modo  # "local" o "red"
+        self.nombre = nombre or "Jugador"
+        if nombre_rival:
+            self.nombre_rival = nombre_rival
+        else:
+            self.nombre_rival = "CPU" if modo == "local" else "Rival"
         self.conexion = conexion
         self.soy_anfitrion = soy_anfitrion
         self.cerrado = False
@@ -183,7 +197,9 @@ class VentanaJuego:
     def celebrar_victoria(self):
         self.sonar("victoria")
         self.lanzar_confeti()
+
     # ---------------- Construcción de la ventana ----------------
+
     def calcular_tamanos(self, alto_pantalla):
         """En pantallas bajas (por ejemplo de 768 px) todo se achica."""
         compacto = alto_pantalla < 900
@@ -217,11 +233,9 @@ class VentanaJuego:
         f_negrita = (self.familia, 12, "bold")
 
         if self.modo == "local":
-            self.root.title("Batalla Naval - vs CPU")
-        elif self.soy_anfitrion:
-            self.root.title("Batalla Naval - Jugador 1")
+            self.root.title("Batalla Naval - " + self.nombre + " vs CPU")
         else:
-            self.root.title("Batalla Naval - Jugador 2")
+            self.root.title("Batalla Naval - " + self.nombre + " vs " + self.nombre_rival)
         self.root.configure(bg=COLOR_FONDO)
         self.root.protocol("WM_DELETE_WINDOW", self.cerrar)  # botón X
         try:
@@ -282,6 +296,7 @@ class VentanaJuego:
         for i in range(len(botones)):
             botones[i].grid(row=0, column=i, padx=4)
         self.actualizar_boton_sonido()
+
         # Fijar el tamaño real y centrar (en macOS, si no, la ventana sale encogida)
         self.root.update_idletasks()
         ancho = self.root.winfo_reqwidth()
@@ -323,7 +338,9 @@ class VentanaJuego:
             self.root.iconphoto(True, self.icono)
         except tk.TclError:
             pass
+
     # ---------------- Logo animado ----------------
+
     def dibujar_cabecera(self):
         c = self.cabecera
         ancho = self.ancho_total
@@ -345,11 +362,9 @@ class VentanaJuego:
                           fill="#000000" if dx == 4 else "#02060c", tags="titulo_borde")
         c.create_text(cx, cy, text="BATALLA NAVAL", font=self.f_logo, fill=COLOR_ORO, tags="titulo")
         if self.modo == "local":
-            subtitulo = "MODO LOCAL  ·  TÚ  VS  CPU"
-        elif self.soy_anfitrion:
-            subtitulo = "PARTIDA EN RED  ·  JUGADOR 1 (ANFITRIÓN)"
+            subtitulo = (self.nombre + "  VS  CPU").upper()
         else:
-            subtitulo = "PARTIDA EN RED  ·  JUGADOR 2 (INVITADO)"
+            subtitulo = (self.nombre + "  VS  " + self.nombre_rival).upper()
         c.create_text(cx, cy + round(alto * 0.29), text=subtitulo, font=self.f_chica, fill=COLOR_TEXTO)
 
         base = alto - round(alto * 0.12)
@@ -439,7 +454,9 @@ class VentanaJuego:
             id_papel = self.cabecera.create_rectangle(x, y, x + tam, y + tam * 0.6, outline="",
                                                       fill=random.choice(colores), tags="confeti")
             self.confeti.append([id_papel, random.uniform(-1.5, 1.5), random.uniform(1, 3)])
+
     # ---------------- Utilidades ----------------
+
     def celda_desde_evento(self, evento):
         """(fila, col) bajo el mouse, o None si está fuera del tablero."""
         if evento.x < MARGEN or evento.y < MARGEN:
@@ -508,7 +525,9 @@ class VentanaJuego:
     def refrescar(self):
         self.dibujar()
         self.actualizar_estado()
+
     # ---------------- Colocación de barcos ----------------
+
     def rotar(self):
         if self.fase == "colocacion":
             self.horizontal = not self.horizontal
@@ -585,7 +604,9 @@ class VentanaJuego:
         self.lbl_detalle.config(text="", fg=COLOR_TEXTO)
         self.refrescar()
         self.sonar("inicio")
+
     # ---------------- Batalla ----------------
+
     def clic_rival(self, evento):
         celda = self.celda_desde_evento(evento)
         if self.fase != "batalla" or not self.mi_turno or self.esperando_resultado or celda is None:
@@ -663,7 +684,7 @@ class VentanaJuego:
 
     def aplicar_disparo_rival(self, fila, col, resultado, barco):
         """Muestra el disparo que recibí (de la CPU o del rival en red)."""
-        quien = "La CPU" if self.modo == "local" else "El rival"
+        quien = "La CPU" if self.modo == "local" else self.nombre_rival
         texto = quien + " disparó a " + gl.nombre_coordenada(fila, col) + ": "
         casillas = []
         if resultado == gl.R_HUNDIDO:
@@ -711,7 +732,9 @@ class VentanaJuego:
             self.poner_titulo("DERROTA", COLOR_MAL)
             self.esperar(900, self.sonar_derrota)
         self.refrescar()
+
     # ---------------- Red ----------------
+
     def escuchar_red(self):
         """Corre en otro hilo: solo lee mensajes y los deja en la cola."""
         while True:
@@ -791,7 +814,9 @@ class VentanaJuego:
             self.lbl_detalle.config(text="Cierra la ventana para volver al menú.", fg=COLOR_TEXTO)
             self.sonar("error")
             self.refrescar()
+
     # ---------------- Textos de estado y paneles de flota ----------------
+
     def actualizar_estado(self):
         color = COLOR_TEXTO
         barco = self.siguiente_barco()
@@ -802,31 +827,31 @@ class VentanaJuego:
         elif self.fase == "colocacion":
             texto, color = "Flota completa: pulsa ¡Listo!", COLOR_OK
         elif self.fase == "esperando":
-            texto = "Esperando a que el rival termine de colocar sus barcos..."
+            texto = "Esperando a que " + self.nombre_rival + " termine de colocar sus barcos..."
         elif self.fase == "batalla" and self.esperando_resultado:
             texto, color = "¡Fuego!", COLOR_FUEGO
         elif self.fase == "batalla" and self.mi_turno:
-            texto, color = "Tu turno: dispara en el tablero rival", COLOR_APUNTAR
+            texto, color = "Tu turno, " + self.nombre + ": dispara en el tablero rival", COLOR_APUNTAR
         elif self.fase == "batalla":
-            texto = "Turno de la CPU..." if self.modo == "local" else "Turno del rival..."
+            texto = "Turno de " + self.nombre_rival + "..."
         elif self.gano is True:
-            texto, color = "¡GANASTE! Hundiste toda la flota rival.", COLOR_OK
+            texto, color = "¡GANASTE, " + self.nombre + "! Hundiste toda la flota rival.", COLOR_OK
         elif self.gano is False:
-            texto, color = "Perdiste: hundieron toda tu flota.", COLOR_MAL
+            texto, color = "Perdiste, " + self.nombre + ": hundieron toda tu flota.", COLOR_MAL
         else:
-            texto, color = "El rival se desconectó.", COLOR_MAL
+            texto, color = self.nombre_rival + " se desconectó.", COLOR_MAL
         self.lbl_estado.config(text=texto, fg=color)
         self.actualizar_musica()
 
         if self.fase == "colocacion":
-            self.lbl_titulo_propio.config(text="TU FLOTA  (" + str(len(self.propio.barcos)) + "/5 colocados)")
+            self.lbl_titulo_propio.config(text="FLOTA DE " + self.nombre.upper() + "  (" + str(len(self.propio.barcos)) + "/5 colocados)")
         else:
             a_flote = 0
             for nombre in LARGOS:
                 if self.propio.barcos.get(nombre):  # le quedan casillas sin tocar
                     a_flote = a_flote + 1
-            self.lbl_titulo_propio.config(text="TU FLOTA  (" + str(a_flote) + "/5 a flote)")
-        self.lbl_titulo_rival.config(text="TABLERO RIVAL  (" + str(len(self.hundidos_rival)) + "/5 hundidos)")
+            self.lbl_titulo_propio.config(text="FLOTA DE " + self.nombre.upper() + "  (" + str(a_flote) + "/5 a flote)")
+        self.lbl_titulo_rival.config(text="FLOTA DE " + self.nombre_rival.upper() + "  (" + str(len(self.hundidos_rival)) + "/5 hundidos)")
 
         precision = "-"
         if self.disparos > 0:
@@ -885,8 +910,10 @@ class VentanaJuego:
                 bx = x_bloques + k * self.bloque
                 canvas.create_rectangle(bx, y - 4, bx + self.bloque - 2, y + 4, fill=relleno,
                                         outline="" if colocado else COLOR_TENUE)
+
     # ---------------- Dibujo de los tableros ----------------
     # Todo lleva la etiqueta "tablero" (se borra y redibuja); las animaciones, "anim".
+
     def rectangulo(self, fila, col):
         x0 = MARGEN + col * self.celda
         y0 = MARGEN + fila * self.celda
@@ -1000,6 +1027,7 @@ class VentanaJuego:
                         x0, y0, x1, y1 = self.rectangulo(f, cc)
                         c.create_rectangle(x0 + 3, y0 + 3, x1 - 3, y1 - 3, outline=COLOR_MAL, width=3, tags="tablero")
         c.tag_raise("anim")  # las animaciones siempre encima
+
         # ----- Tablero rival -----
         r = self.canvas_rival
         apuntando = self.fase == "batalla" and self.mi_turno and not self.esperando_resultado
@@ -1029,6 +1057,7 @@ class VentanaJuego:
                     x0, y0, x1, y1 = self.rectangulo(f, col)
                     r.create_line(x0 + 9, y0 + 9, x1 - 9, y1 - 9, fill=COLOR_HUNDIDO_BORDE, width=3, tags="tablero")
                     r.create_line(x0 + 9, y1 - 9, x1 - 9, y0 + 9, fill=COLOR_HUNDIDO_BORDE, width=3, tags="tablero")
+
         # Mira para apuntar
         if apuntando and self.hover and self.hover[0] is r:
             fila, col = self.hover[1], self.hover[2]
@@ -1040,9 +1069,11 @@ class VentanaJuego:
                     r.create_line(cx + x_1, cy + y_1, cx + x_2, cy + y_2, fill=COLOR_APUNTAR, width=2, tags="tablero")
                 r.create_oval(cx - 2, cy - 2, cx + 2, cy + 2, fill=COLOR_MAL, outline="", tags="tablero")
         r.tag_raise("anim")
+
     # ---------------- Animaciones ----------------
     # Cada animación es un diccionario en self.animaciones. Cada 30 ms se borran
     # todas y se dibuja el siguiente cuadro de cada una.
+
     def agregar_animacion(self, canvas, tipo, fila, col, escala=1.0, espera=0):
         """tipo: "proyectil", "explosion" o "salpicadura". espera: cuadros antes de empezar."""
         cx, cy = self.centro(fila, col)
@@ -1139,7 +1170,9 @@ class VentanaJuego:
             self.lbl_detalle.config(fg=COLOR_ORO if self.parpadeos % 2 == 0 else COLOR_MAL)
             self.parpadeos = self.parpadeos - 1
             self.esperar(120, self.parpadear)
+
     # ---------------- Mouse y cierre ----------------
+
     def al_mover_mouse(self, evento):
         celda = self.celda_desde_evento(evento)
         nuevo = None
@@ -1168,10 +1201,10 @@ class VentanaJuego:
         self.root.destroy()
 
 
-def abrir_ventana(modo, conexion=None, soy_anfitrion=False):
+def abrir_ventana(modo, conexion=None, soy_anfitrion=False, nombre="Jugador", nombre_rival=None):
     """Abre la ventana del juego y espera hasta que el jugador la cierre.
     modo: "local" (vs CPU) o "red" (requiere una Conexion de server/client)."""
-    ventana = VentanaJuego(modo, conexion, soy_anfitrion)
+    ventana = VentanaJuego(modo, conexion, soy_anfitrion, nombre, nombre_rival)
     try:
         ventana.root.mainloop()
     finally:
