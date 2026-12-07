@@ -30,7 +30,7 @@ Los archivos `musica_menu.mp3` y `musica_batalla.mp3` deben estar en la misma ca
 
 Menú:
 
-| Nombre del Jugador ||
+|| Nombre del Jugador ||
 |---|---|
 1. Modo local (contra la CPU)
 2. Modo en red: crear partida (Jugador 1). Se muestra tu IP y el puerto (por defecto 5000).
