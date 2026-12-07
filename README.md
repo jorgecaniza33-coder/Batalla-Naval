@@ -51,6 +51,7 @@ Las dos computadoras deben estar en la misma red y el puerto no debe estar bloqu
 ```
 Archivos/
 ├── client.py           Servidor del modo en red (Jugador 1)
+├── crear_ejecatuble.py Ayuda a crear el ejecutable del juego (.exe y contiene todo)
 ├── game_logic.py       Reglas del juego (tableros, disparos, CPU, conexión)
 ├── inicio.py           Interfaz de inicio del ejecutable
 ├── interfaz.py         Ventana del juego (tkinter)
