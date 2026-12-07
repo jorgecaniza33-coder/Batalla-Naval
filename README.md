@@ -48,16 +48,18 @@ Las dos computadoras deben estar en la misma red y el puerto no debe estar bloqu
 
 ```
 Archivos/
-├── game_logic.py     Reglas del juego (tableros, disparos, CPU, conexión)
-├── juego.py          Punto de entrada: menú por terminal
-├── interfaz.py       Ventana del juego (tkinter)
-├── sonidos.py        Efectos de sonido y música
-├── server.py         Servidor del modo en red (Jugador 1)
-├── client.py         Cliente del modo en red (Jugador 2)
-├── musica_menu.mp3
-└── musica_batalla.mp3
-Diagramas/            Diagramas arquitectónico y funcional
-Pruebas/              Pruebas de cada parte de game_logic.py
+├── client.py           Servidor del modo en red (Jugador 1)
+├── game_logic.py       Reglas del juego (tableros, disparos, CPU, conexión)
+├── inicio.py           Interfaz de inicio del ejecutable
+├── interfaz.py         Ventana del juego (tkinter)
+├── juego.py            Punto de entrada: menú por terminal
+├── sonidos.py          Efectos de sonido y música
+├── musica_batalla.mp3  Musica al estar jugando (Disparos)
+├── musica_menu.mp3     Musica al estar posicionadno los barcos
+├── server.py           Cliente del modo en red (Jugador 2)
+└── sonidos.py          Efectos de sonido y música
+Diagramas/              Diagramas arquitectónico y funcional
+Pruebas/                Pruebas de cada parte de game_logic.py
 BITACORA_CONFLICTOS.md
 LICENSE
 README.md
@@ -96,13 +98,14 @@ Solo se usa la biblioteca estándar de Python (licencia PSF). No se instala nada
 
 **Uso de inteligencia artificial:** se usó Claude (Anthropic) para:
 
+- Creación por partes del código, junto con comentarios y explicación de su función. 
 - Explicar la lógica en lecciones y guiar su reescritura, probar el modo en red y preparar borradores de README, bitácora y diagrama funcional.
 - Optimizar el código y agregar la interfaz gráfica y el sonido (`juego.py`, `interfaz.py`, `sonidos.py`)
 **Decisiones del equipo:** incorporar los cambios pedidos por un profesor (emoji de fuego al dañar un barco y sonidos al disparar).
 
-**Recursos visuales y de audio:**
+**Recursos audio:**
 
--
+- Las músicas utilizadas estan libre de Copyright
 
 ## Bitácora de gestión de conflictos
 
