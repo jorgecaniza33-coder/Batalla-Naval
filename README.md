@@ -30,7 +30,7 @@ Los archivos `musica_menu.mp3` y `musica_batalla.mp3` deben estar en la misma ca
 
 Menú:
 
-| Nombre del Jugador |
+| Nombre | Jugador |
 |---|---|
 
 1. Modo local (contra la CPU)
