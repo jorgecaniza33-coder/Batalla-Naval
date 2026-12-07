@@ -31,7 +31,6 @@ except ImportError as error:
     print(mensaje)
     raise SystemExit(1)
 
-
 def main():
     while True:
         eleccion = inicio.mostrar()
@@ -39,7 +38,6 @@ def main():
             return
         interfaz.abrir_ventana(eleccion["modo"], eleccion["conexion"], eleccion["soy_anfitrion"],
                                eleccion["nombre"], eleccion["nombre_rival"])
-
 
 if __name__ == "__main__":
     try:
