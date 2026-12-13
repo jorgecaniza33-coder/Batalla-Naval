@@ -62,7 +62,6 @@ Archivos/
 ├── server.py           Cliente del modo en red (Jugador 2)
 └── sonidos.py          Efectos de sonido y música
 Diagramas/              Diagramas arquitectónico y funcional
-Pruebas/                Pruebas de cada parte de game_logic.py
 BITACORA_CONFLICTOS.md
 LICENSE
 README.md
